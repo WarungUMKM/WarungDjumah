@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warung Rujak D'Jumah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { maroon: '#8B1E1E', amberBali: '#D97706', cream: '#FDF8F3', leaf: '#15803D' }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cream text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <a href="#top" onclick="showView('customer')" class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-maroon text-amber-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-bowl-food"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-sm sm:text-lg text-maroon truncate">Warung Rujak D'Jumah</h1>
+                    <p class="text-[11px] text-gray-500 hidden sm:block truncate">Jl. Tukad Pakerisan No. 11, Panjer, Denpasar</p>
+                </div>
+            </a>
+
+            <!-- Admin Controls (Only visible after login) -->
+            <div id="admin-nav" class="hidden items-center gap-1.5 shrink-0">
+                <button onclick="showView('customer')" id="tab-cust" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-maroon text-white">Katalog</button>
+                <button onclick="showView('admin')" id="tab-adm" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-maroon">Admin</button>
+                <button onclick="logoutAdmin()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200" title="Keluar">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- VIEW 1: CUSTOMER CATALOG -->
+    <main id="view-customer" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 pb-28">
+        <!-- Hero Ringkas -->
+        <section class="bg-maroon text-white rounded-3xl p-5 sm:p-7 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-[11px] font-semibold mb-2">Buka 09.00 – 21.00 WITA</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold">Katalog Menu Digital</h2>
+                <p class="text-amber-100/90 text-xs sm:text-sm mt-1">Pilih 52 menu rujak khas Bali, tipat, soto & minuman. Pesan langsung ke WhatsApp.</p>
+            </div>
+            <a id="wa-hero-link" href="https://wa.me/6281234567890" target="_blank" class="px-4 py-2.5 rounded-xl bg-leaf hover:bg-green-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0">
+                <i class="fa-brands fa-whatsapp text-base"></i> Chat WA
+            </a>
+        </section>
+
+        <!-- Search & Filter -->
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 mb-4 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input id="search" oninput="renderCatalog()" type="text" placeholder="Cari menu (rujak, bulung, tipat, es...)" class="flex-1 px-3.5 py-2 rounded-xl bg-cream border border-amber-200 text-sm focus:outline-none focus:ring-2 focus:ring-amberBali">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 cursor-pointer shrink-0">
+                    <input id="only-ready" type="checkbox" onchange="renderCatalog()" class="rounded text-maroon"> Hanya tersedia
+                </label>
+            </div>
+            <div id="cat-tabs" class="flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Product Grid -->
+        <p id="menu-count" class="text-xs font-semibold text-gray-500 mb-3"></p>
+        <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+        <!-- Footer with Discrete Admin Trigger -->
+        <footer class="mt-8 pt-4 border-t border-amber-200 flex items-center justify-between text-xs text-gray-400">
+            <span>© Warung Rujak D'Jumah • @warung.rujak.djumah</span>
+            <a href="#admin" onclick="openAdmin(event)" class="p-1 hover:text-maroon" title="Portal Pengelola">
+                <i class="fa-solid fa-key"></i>
+            </a>
+        </footer>
+    </main>
+
+    <!-- VIEW 2: ADMIN DASHBOARD -->
+    <section id="view-admin" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 pb-20">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <h2 class="text-2xl font-extrabold text-maroon">Dashboard Admin</h2>
+                <p class="text-xs text-gray-500">Kelola stok, harga, dan pantau pesanan masuk.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="openMenuModal()" class="px-3.5 py-2 rounded-xl bg-leaf text-white text-xs font-bold">+ Tambah Menu</button>
+                <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold">Kunci</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-3 gap-3 mb-5 text-center">
+            <div class="bg-white p-3.5 rounded-2xl border border-amber-200">
+                <p class="text-[11px] text-gray-500">Total Menu</p>
+                <p id="st-total" class="text-xl font-extrabold text-gray-900">0</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-green-200">
+                <p class="text-[11px] text-gray-500">Tersedia</p>
+                <p id="st-ready" class="text-xl font-extrabold text-leaf">0</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-red-200">
+                <p class="text-[11px] text-gray-500">Pesanan WA</p>
+                <p id="st-ord" class="text-xl font-extrabold text-maroon">0</p>
+            </div>
+        </div>
+
+        <!-- Orders Log -->
+        <div class="bg-white p-4 rounded-2xl border border-green-200 mb-5">
+            <h3 class="font-bold text-sm text-leaf mb-2">Riwayat Pesanan Masuk</h3>
+            <div id="orders-list" class="space-y-2 text-xs text-gray-500">Belum ada pesanan masuk.</div>
+        </div>
+
+        <!-- Menu Table -->
+        <div class="bg-white rounded-2xl border border-amber-200 overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-amber-50 text-amber-900 uppercase text-[10px]">
+                    <tr>
+                        <th class="p-3">Menu</th>
+                        <th class="p-3">Harga</th>
+                        <th class="p-3 text-center">Stok</th>
+                        <th class="p-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-tbody" class="divide-y divide-amber-100"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Floating Cart Bar -->
+    <div id="cart-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-lg z-30">
+        <button onclick="toggleModal('cart-modal', true)" class="w-full bg-maroon text-white px-4 py-3 rounded-2xl shadow-xl border border-amber-400/50 flex items-center justify-between">
+            <span class="flex items-center gap-2.5 text-sm font-bold">
+                <span id="c-count" class="w-7 h-7 rounded-lg bg-amber-400 text-red-950 text-xs font-extrabold flex items-center justify-center">0</span>
+                Keranjang
+            </span>
+            <span id="c-total" class="font-extrabold text-amber-300 text-sm">Rp 0</span>
+        </button>
+    </div>
+
+    <!-- Modal: Cart & WhatsApp Checkout -->
+    <div id="cart-modal" class="fixed inset-0 z-40 hidden flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
+        <div class="bg-cream w-full sm:max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+            <div class="bg-white px-4 py-3 border-b border-amber-200 flex justify-between items-center">
+                <h3 class="font-bold text-maroon">Keranjang & Checkout</h3>
+                <button onclick="toggleModal('cart-modal', false)" class="w-8 h-8 rounded-lg bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="cart-body" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+            <div id="cart-form" class="hidden bg-white p-4 border-t border-amber-200 space-y-2.5">
+                <input id="cust-name" type="text" placeholder="Nama Pembeli *" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="cust-method" class="px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs">
+                        <option>Ambil di Tempat</option><option>Makan di Tempat</option><option>Pesan Antar</option>
+                    </select>
+                    <select id="cust-pay" class="px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs">
+                        <option>Tunai</option><option>QRIS</option><option>Transfer</option>
+                    </select>
+                </div>
+                <input id="cust-note" type="text" placeholder="Catatan (opsional)" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs">
+                <button onclick="checkoutWA()" class="w-full py-2.5 rounded-xl bg-leaf text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp"></i> Kirim Pesanan via WA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Admin Login -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 p-4">
+        <form onsubmit="loginAdmin(event)" class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-3 border border-amber-200">
+            <h3 class="font-bold text-maroon text-lg">Login Admin</h3>
+            <input id="pass-in" type="password" required placeholder="Password (default: djumah2026)" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-sm">
+            <p id="pass-err" class="hidden text-xs text-red-600 font-semibold">Password salah!</p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="toggleModal('login-modal', false)" class="px-3 py-2 rounded-xl bg-gray-100 text-xs font-bold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-maroon text-white text-xs font-bold">Masuk</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal: Add/Edit Menu -->
+    <div id="menu-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 p-4">
+        <form onsubmit="saveMenu(event)" class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3 border border-amber-200">
+            <h3 id="m-title" class="font-bold text-maroon text-lg">Tambah Menu</h3>
+            <input id="m-id" type="hidden">
+            <input id="m-name" required placeholder="Nama Menu" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-sm">
+            <select id="m-cat" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-sm">
+                <option>Aneka Rujak & Bulung</option><option>Tipat & Sayur</option><option>Menu Berat & Mie</option><option>Minuman Segar</option>
+            </select>
+            <input id="m-price" type="number" required min="1000" step="500" placeholder="Harga (Rp)" class="w-full px-3 py-2 rounded-xl bg-cream border border-amber-200 text-sm">
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="toggleModal('menu-modal', false)" class="px-3 py-2 rounded-xl bg-gray-100 text-xs font-bold">Batal</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-maroon text-white text-xs font-bold">Simpan</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Format data ringkas: [id, nama, kategoriIndex, harga, isBestSeller]
+        const CATS = ["Aneka Rujak & Bulung", "Tipat & Sayur", "Menu Berat & Mie", "Minuman Segar"];
+        const RAW = [
+            [1,"Rujak Lidah Mertua",0,25000,1],[2,"Rujak Kuah Pindang",0,7000,1],[3,"Rujak Kuah Pindang Gula Pasir",0,7000],[4,"Rujak Kuah Pindang Gula Bali",0,7000],
+            [5,"Rujak Kuah Gula Bali / Aren",0,7000],[6,"Rujak Lunak Gula Bali",0,7000],[7,"Rujak Cuka Gula Bali / Aren",0,7000],[8,"Rujak Cuka Gula Pasir",0,7000],
+            [9,"Rujak Serut Kuah Pindang",0,7000],[10,"Rujak Colek",0,7000],[11,"Rujak Kacang",0,7000],[12,"Bulung Putih",0,10000],
+            [13,"Bulung Hijau",0,10000],[14,"Bulung Boni",0,10000],[15,"Bulung Mix",0,10000,1],
+            [16,"Tipat Cantok",1,10000,1],[17,"Tipat Cantok Mie",1,15000],[18,"Tipat Cantok Telur",1,13000],[19,"Tipat Plecing",1,13000],
+            [20,"Tipat Serombotan",1,13000],[21,"Sayur Plecing",1,7000],[22,"Sayur Serombotan",1,7000],[23,"Sayur Cantok",1,7000],
+            [24,"Keripik Ayam Kuah Pindang",1,7000],[25,"Bakwan Keladi",1,10000],[26,"Nasi Putih",1,5000],
+            [27,"Soto Sapi",2,15000,1],[28,"Soto Ayam",2,15000],[29,"Ayam Goreng Lalapan",2,15000],[30,"Mie Goreng Instan",2,7000],[31,"Mie Kuah Instan",2,7000],[32,"Telor",2,3000],
+            [33,"Es Gula",3,4000],[34,"Es Teh",3,4000],[35,"Es Susu",3,5000],[36,"Es Jeruk",3,5000],[37,"Es Temulawak",3,5000],[38,"Teh Botol",3,5000],
+            [39,"Josua",3,7000],[40,"Es Buah",3,10000],[41,"Es Campur",3,12000],[42,"Jus Alpukat",3,12000],[43,"Jus Mangga",3,12000],
+            [44,"Jus Semangka",3,10000],[45,"Jus Melon",3,10000],[46,"Jus Buah Naga",3,10000],[47,"Jus Pepaya",3,10000],
+            [48,"Es Kolak",3,7000],[49,"Es Daluman",3,7000,1],[50,"Extra Joss",3,5000],[51,"Teh Hangat",3,5000],[52,"Susu Hangat",3,5000]
+        ];
+
+        let menus = RAW.map(([id, name, ci, price, best]) => ({ id, name, cat: CATS[ci], price, best: !!best, ready: true }));
+        let cart = [], orders = [], activeCat = "Semua", isAdmin = false;
+        const ADMIN_PASS = "djumah2026";
+        // Ganti dengan nomor WA asli toko (format internasional tanpa +, contoh: 6281234567890)
+        const WA_PHONE = "6281234567890";
+        const $ = id => document.getElementById(id);
+        const rp = n => "Rp " + n.toLocaleString("id-ID");
+
+        function toast(msg, color = "bg-leaf") {
+            const t = $("toast");
+            t.textContent = msg;
+            t.className = `fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg ${color}`;
+            setTimeout(() => t.classList.add("hidden"), 2200);
+        }
+
+        function toggleModal(id, show) {
+            $(id).classList.toggle("hidden", !show);
+            if (id === "cart-modal" && show) renderCart();
+        }
+
+        // Auth & Views
+        function openAdmin(e) {
+            if (e) e.preventDefault();
+            isAdmin ? showView("admin") : toggleModal("login-modal", true);
+        }
+        function loginAdmin(e) {
+            e.preventDefault();
+            if ($("pass-in").value === ADMIN_PASS) {
+                isAdmin = true;
+                $("pass-err").classList.add("hidden");
+                toggleModal("login-modal", false);
+                $("admin-nav").classList.replace("hidden", "flex");
+                showView("admin");
+                toast("Mode Admin aktif");
+            } else {
+                $("pass-err").classList.remove("hidden");
+            }
+        }
+        function logoutAdmin() {
+            isAdmin = false;
+            $("admin-nav").classList.replace("flex", "hidden");
+            showView("customer");
+            toast("Mode Admin dikunci", "bg-amberBali");
+        }
+        function showView(v) {
+            const isAdm = v === "admin" && isAdmin;
+            $("view-customer").classList.toggle("hidden", isAdm);
+            $("cart-bar").classList.toggle("hidden", isAdm);
+            $("view-admin").classList.toggle("hidden", !isAdm);
+            $("tab-cust").className = `px-3 py-1.5 rounded-lg text-xs font-bold ${!isAdm ? "bg-maroon text-white" : "bg-amber-100 text-maroon"}`;
+            $("tab-adm").className = `px-3 py-1.5 rounded-lg text-xs font-bold ${isAdm ? "bg-maroon text-white" : "bg-amber-100 text-maroon"}`;
+            if (isAdm) renderAdmin();
+        }
+
+        // Catalog
+        function renderCats() {
+            const list = ["Semua", ...CATS];
+            $("cat-tabs").innerHTML = list.map(c => `
+                <button onclick="activeCat='${c}';renderCats();renderCatalog()" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${activeCat === c ? "bg-maroon text-white" : "bg-cream border border-amber-200 text-gray-700"}">${c}</button>
+            `).join("");
+        }
+        function renderCatalog() {
+            const q = $("search").value.trim().toLowerCase();
+            const only = $("only-ready").checked;
+            const list = menus.filter(m => (activeCat === "Semua" || m.cat === activeCat) && m.name.toLowerCase().includes(q) && (!only || m.ready));
+            $("menu-count").textContent = `Menampilkan ${list.length} menu`;
+            $("grid").innerHTML = list.map(m => {
+                const vars = m.cat === "Minuman Segar" ? ["Es Normal", "Sedikit Es", "Tanpa Es"] : (m.cat === "Menu Berat & Mie" ? ["Original"] : ["Sedang", "Tidak Pedas", "Pedas"]);
+                return `
+                <div class="bg-white p-4 rounded-2xl border ${m.ready ? "border-amber-200" : "border-gray-200 opacity-65"} flex flex-col justify-between gap-2.5">
+                    <div>
+                        <div class="flex justify-between gap-2 text-[10px] font-bold mb-1">
+                            <span class="text-amber-800">${m.cat}</span>
+                            <span class="${m.ready ? "text-leaf" : "text-red-600"}">${m.ready ? "● Tersedia" : "○ Habis"}</span>
+                        </div>
+                        <h3 class="font-bold text-gray-900">${m.name} ${m.best ? '<span class="text-[10px] bg-amber-400 text-red-950 px-1.5 py-0.5 rounded">★ Best</span>' : ""}</h3>
+                        <p class="text-base font-extrabold text-maroon mt-1">${rp(m.price)}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="v-${m.id}" ${!m.ready ? "disabled" : ""} class="flex-1 px-2.5 py-2 rounded-xl bg-cream border border-amber-200 text-xs">${vars.map(v => `<option>${v}</option>`).join("")}</select>
+                        <button onclick="addCart(${m.id})" ${!m.ready ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs font-bold ${m.ready ? "bg-maroon text-white" : "bg-gray-200 text-gray-500"}">+ Keranjang</button>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        // Cart & WhatsApp
+        function addCart(id) {
+            const m = menus.find(x => x.id === id);
+            const variant = $(`v-${id}`).value;
+            const key = `${id}_${variant}`;
+            const ex = cart.find(c => c.key === key);
+            ex ? ex.qty++ : cart.push({ key, name: m.name, price: m.price, variant, qty: 1 });
+            updateCartBadge();
+            toast(`+${m.name} masuk keranjang`);
+        }
+        function chQty(key, d) {
+            const i = cart.findIndex(c => c.key === key);
+            if (i < 0) return;
+            cart[i].qty += d;
+            if (cart[i].qty <= 0) cart.splice(i, 1);
+            updateCartBadge();
+            renderCart();
+        }
+        function updateCartBadge() {
+            $("c-count").textContent = cart.reduce((s, x) => s + x.qty, 0);
+            $("c-total").textContent = rp(cart.reduce((s, x) => s + x.price * x.qty, 0));
+        }
+        function renderCart() {
+            $("cart-form").classList.toggle("hidden", cart.length === 0);
+            $("cart-body").innerHTML = cart.length === 0
+                ? `<p class="text-center text-xs text-gray-500 py-8">Keranjang masih kosong.</p>`
+                : cart.map(c => `
+                <div class="bg-white p-3 rounded-xl border border-amber-200 flex justify-between items-center gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-xs truncate">${c.name}</p>
+                        <p class="text-[11px] text-gray-500">${c.variant} • ${rp(c.price * c.qty)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="chQty('${c.key}',-1)" class="w-6 h-6 rounded bg-amber-100 font-bold text-xs">-</button>
+                        <span class="text-xs font-bold w-4 text-center">${c.qty}</span>
+                        <button onclick="chQty('${c.key}',1)" class="w-6 h-6 rounded bg-maroon text-white font-bold text-xs">+</button>
+                    </div>
+                </div>`).join("");
+        }
+        function checkoutWA() {
+            const name = $("cust-name").value.trim();
+            if (!name) return toast("Isi nama pembeli!", "bg-red-600");
+            const total = cart.reduce((s, x) => s + x.price * x.qty, 0);
+            const itemsText = cart.map((c, i) => `${i+1}. ${c.name} (${c.variant}) x${c.qty} = ${rp(c.price*c.qty)}`).join("\n");
+            const msg = `Halo *Warung Rujak D'Jumah*\nNama: ${name}\nMetode: ${$("cust-method").value} (${$("cust-pay").value})\nCatatan: ${$("cust-note").value || "-"}\n\n${itemsText}\n\n*Total: ${rp(total)}*`;
+            orders.unshift({ id: "ORD-" + Math.floor(1000 + Math.random()*9000), name, total, count: cart.reduce((s, x) => s + x.qty, 0) });
+            window.open(`https://wa.me/${WA_PHONE}?text=${encodeURIComponent(msg)}`, "_blank");
+            toast("Pesanan dikirim ke WA");
+        }
+
+        // Admin Management
+        function renderAdmin() {
+            $("st-total").textContent = menus.length;
+            $("st-ready").textContent = menus.filter(m => m.ready).length;
+            $("st-ord").textContent = orders.length;
+            $("orders-list").innerHTML = orders.length === 0 ? "Belum ada pesanan masuk." : orders.map(o =>
+                `<div class="p-2.5 rounded-xl bg-green-50 border border-green-200 flex justify-between"><span><b>${o.id}</b> ${o.name} (${o.count} item)</span><b class="text-leaf">${rp(o.total)}</b></div>`
+            ).join("");
+            $("admin-tbody").innerHTML = menus.map(m => `
+                <tr>
+                    <td class="p-3 font-bold">${m.name}<div class="text-[10px] font-normal text-gray-500">${m.cat}</div></td>
+                    <td class="p-3"><input type="number" value="${m.price}" onchange="setPrice(${m.id},this.value)" class="w-20 px-2 py-1 rounded border border-amber-200 bg-cream"></td>
+                    <td class="p-3 text-center"><button onclick="toggleStock(${m.id})" class="px-2.5 py-1 rounded-full font-bold ${m.ready ? "bg-green-100 text-leaf" : "bg-red-100 text-red-700"}">${m.ready ? "Tersedia" : "Habis"}</button></td>
+                    <td class="p-3 text-right">
+                        <button onclick="openMenuModal(${m.id})" class="p-1.5 text-amber-700"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="delMenu(${m.id})" class="p-1.5 text-red-600"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`).join("");
+        }
+        function toggleStock(id) { const m = menus.find(x => x.id === id); m.ready = !m.ready; renderAdmin(); renderCatalog(); }
+        function setPrice(id, v) { const m = menus.find(x => x.id === id); m.price = +v || m.price; renderCatalog(); toast("Harga diperbarui"); }
+        function delMenu(id) { menus = menus.filter(x => x.id !== id); renderAdmin(); renderCatalog(); toast("Menu dihapus", "bg-amberBali"); }
+        function openMenuModal(id = "") {
+            const m = id ? menus.find(x => x.id === id) : null;
+            $("m-title").textContent = m ? "Edit Menu" : "Tambah Menu";
+            $("m-id").value = m ? m.id : "";
+            $("m-name").value = m ? m.name : "";
+            $("m-cat").value = m ? m.cat : CATS[0];
+            $("m-price").value = m ? m.price : "";
+            toggleModal("menu-modal", true);
+        }
+        function saveMenu(e) {
+            e.preventDefault();
+            const id = $("m-id").value, name = $("m-name").value.trim(), cat = $("m-cat").value, price = +$("m-price").value;
+            if (id) {
+                const m = menus.find(x => x.id == id);
+                Object.assign(m, { name, cat, price });
+            } else {
+                menus.unshift({ id: Date.now(), name, cat, price, best: false, ready: true });
+            }
+            toggleModal("menu-modal", false);
+            renderAdmin(); renderCatalog();
+            toast("Menu disimpan");
+        }
+
+        // Init
+        $("wa-hero-link").href = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent("Halo Warung Rujak D'Jumah, saya mau tanya menu.")}`;
+        renderCats();
+        renderCatalog();
+        if (location.hash === "#admin") openAdmin();
+    </script>
+</body>
+</html>
